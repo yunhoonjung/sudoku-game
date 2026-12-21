@@ -58,6 +58,10 @@
 
   --bezel-x: 10px;
   --bezel-bottom: 16px;
+  --sai-top: env(safe-area-inset-top, 0px);
+  --sai-right: env(safe-area-inset-right, 0px);
+  --sai-bottom: env(safe-area-inset-bottom, 0px);
+  --sai-left: env(safe-area-inset-left, 0px);
   --radius-card: 24px;
   --radius-btn: 16px;
 
@@ -69,10 +73,15 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+html {
+  font-size: var(--root-font-size, 15px);
+}
+
 html, body {
   margin: 0;
   padding: 0;
-  min-height: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
   font-family: var(--font-main);
   color: var(--ink-main);
   background: linear-gradient(155deg, #FFF5E9 0%, #F4EEFF 48%, #E3F3FF 100%);
@@ -239,9 +248,21 @@ button:focus-visible {
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 500px;
-  margin: 0 auto;
-  padding: 8px var(--bezel-x) var(--bezel-bottom);
+  max-width: var(--stage-max-w, 100%);
+  margin-left: auto;
+  margin-right: auto;
+  padding:
+    max(6px, var(--sai-top))
+    max(var(--bezel-x), var(--sai-right))
+    max(var(--bezel-bottom), var(--sai-bottom))
+    max(var(--bezel-x), var(--sai-left));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  touch-action: pan-y;
+}
+
+.top-chrome {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -493,6 +514,8 @@ button:focus-visible {
   padding: 7px 11px;
   font-size: 0.78rem;
   border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* 헤더 오디오(BGM 3곡 + 효과음 + 진동 + ❓ 놀이방법) 바 */
@@ -775,32 +798,38 @@ button:focus-visible {
  * ========================================================================= */
 .nono-board-wrap {
   --nono-size: 5;
-  --nono-cell: clamp(38px, 12.2vw, 56px);
-  --nono-clue-w: clamp(46px, 14vw, 66px);
+  --nono-cell: var(--nono-cell-5, clamp(38px, 12.2vw, 56px));
+  --nono-clue-w: var(--nono-clue-w-5, clamp(44px, 13vw, 66px));
   --nono-clue-h: auto;
   display: grid;
   grid-template-columns: var(--nono-clue-w) auto;
   grid-template-rows: var(--nono-clue-h) auto;
   max-width: 100%;
-  gap: 5px;
+  gap: 4px;
   touch-action: pan-y;
 }
 
 .nono-board-wrap.size-10 {
-  --nono-cell: clamp(22px, 6.6vw, 37px);
-  --nono-clue-w: clamp(46px, 13.5vw, 76px);
+  --nono-cell: var(--nono-cell-10, clamp(22px, 6.6vw, 37px));
+  --nono-clue-w: var(--nono-clue-w-10, clamp(46px, 13.5vw, 76px));
   --nono-clue-h: auto;
 }
 
 .nono-board-wrap.size-15 {
-  --nono-cell: clamp(14px, 4.15vw, 27px);
-  --nono-clue-w: clamp(42px, 12vw, 80px);
+  --nono-cell: var(--nono-cell-15, clamp(14px, 4.15vw, 27px));
+  --nono-clue-w: var(--nono-clue-w-15, clamp(42px, 12vw, 80px));
   --nono-clue-h: auto;
 }
 
-.nono-board-wrap.size-5 .nono-col-clue { min-height: 46px; }
-.nono-board-wrap.size-10 .nono-col-clue { min-height: 52px; }
-.nono-board-wrap.size-15 .nono-col-clue { min-height: 54px; }
+.nono-board-wrap.size-5 .nono-col-clue { min-height: var(--nono-clue-h-5, 42px); }
+.nono-board-wrap.size-10 .nono-col-clue { min-height: var(--nono-clue-h-10, 46px); }
+.nono-board-wrap.size-15 .nono-col-clue { min-height: var(--nono-clue-h-15, 48px); }
+
+.nono-board-wrap.size-15 .nono-grid,
+.nono-board-wrap.size-15 .nono-col-clues,
+.nono-board-wrap.size-15 .nono-row-clues {
+  gap: var(--nono-gap-15, 2px);
+}
 
 .nono-corner-badge {
   border-radius: 14px;
@@ -1029,13 +1058,15 @@ button:focus-visible {
   line-height: 1;
 }
 
+/* P2-2: flex 자동 확장으로 4×4 메모 버튼 숨김 시 지우기 버튼이 자연스럽게 전체 너비 차지 */
 .action-btn-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
   gap: 8px;
 }
 
 .action-pill {
+  flex: 1;
+  min-width: 0;
   min-height: 44px;
   padding: 10px 10px;
   font-size: 0.86rem;
@@ -1161,7 +1192,10 @@ button:focus-visible {
   display: grid;
   grid-template-columns: repeat(var(--sudoku-size), 1fr);
   grid-template-rows: repeat(var(--sudoku-size), 1fr);
-  width: min(100%, 360px);
+  width: var(--sudoku-board-size, 360px);
+  height: var(--sudoku-board-size, 360px);
+  max-width: 100%;
+  flex: 0 0 auto;
   aspect-ratio: 1 / 1;
   gap: 3px;
   padding: 6px;
@@ -1173,12 +1207,14 @@ button:focus-visible {
 }
 
 .sudoku-board.size-4 {
-  width: min(100%, 300px);
+  width: min(var(--sudoku-board-size, 300px), 340px);
+  height: min(var(--sudoku-board-size, 300px), 340px);
   gap: 5px;
 }
 
 .sudoku-board.size-6 {
-  width: min(100%, 336px);
+  width: min(var(--sudoku-board-size, 336px), 420px);
+  height: min(var(--sudoku-board-size, 336px), 420px);
   gap: 4px;
 }
 
@@ -1356,7 +1392,11 @@ button:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding:
+    max(16px, var(--sai-top))
+    max(16px, var(--sai-right))
+    max(16px, var(--sai-bottom))
+    max(16px, var(--sai-left));
   opacity: 0;
   pointer-events: none;
   touch-action: pan-y;
@@ -2046,11 +2086,11 @@ button:focus-visible {
 }
 
 /* =========================================================================
- * 11. 반응형 미디어 쿼리
- *     - <= 520px : 모바일 갤러리 4탭 2×2 전환 (텍스트 겹침 0건)
- *     - <= 480px : 모바일 360~430px 15×15 보드 0px 클리핑 & 세로 밀도 최적화
- *     - >= 768px : 세로 태블릿(768~959px) Safe Grip Bezel + 1열 전체 폭 보드
- *     - >= 960px : 가로 태블릿(1024×768)·데스크톱 2열 배치 + 안전한 clamp 셀 크기
+ * 11. v1.1.1 4대 실기기 레이아웃 프로필 & 배율·회전 정밀 반응형
+ *     ① phone-portrait   (360×640, 390×664, 390×844, 412×732)
+ *     ② phone-landscape  (640×360, 740×360, 844×390, 915×412)
+ *     ③ tablet-portrait  (768×1024, 800×1280, 820×1180)
+ *     ④ tablet-landscape (1024×600, 1024×768, 1180×820, 1280×800)
  * ========================================================================= */
 @media (max-width: 520px) {
   .gallery-filter-tabs {
@@ -2066,145 +2106,453 @@ button:focus-visible {
   }
 }
 
-@media (max-width: 480px) {
-  .nono-tray {
-    padding: 6px;
-  }
-  .nono-board-wrap.size-15 {
-    --nono-clue-w: clamp(42px, 12vw, 54px);
-    --nono-cell: clamp(14px, 4.15vw, 22px);
-    --nono-clue-h: auto;
-  }
-  .nono-board-wrap.size-15 .nono-col-clue {
-    min-height: 54px;
-    padding: 2px 0;
-  }
-  .nono-board-wrap.size-10 {
-    --nono-clue-w: clamp(46px, 13.5vw, 66px);
-    --nono-cell: clamp(22px, 6.6vw, 34px);
-    --nono-clue-h: auto;
-  }
+/* ① 핸드폰 세로보기 (phone-portrait): 초컴팩트 2단 헤더(<=82px) + 640px 세로 1화면 수납 */
+html[data-layout-mode="phone-portrait"] .app-shell {
+  max-width: var(--stage-max-w, 500px);
+  gap: 6px;
+}
+html[data-layout-mode="phone-portrait"] .top-chrome {
+  gap: 6px;
+}
+html[data-layout-mode="phone-portrait"] .app-header {
+  padding: 6px 9px;
+  gap: 5px;
+  border-radius: 20px;
+}
+html[data-layout-mode="phone-portrait"] .brand-mascot-btn {
+  width: 42px;
+  height: 40px;
+  border-radius: 13px;
+}
+html[data-layout-mode="phone-portrait"] .pet-header-svg svg {
+  width: 34px;
+  height: 34px;
+}
+html[data-layout-mode="phone-portrait"] .app-title {
+  font-size: 0.94rem;
+}
+html[data-layout-mode="phone-portrait"] .pwa-status-badge {
+  font-size: 0.62rem;
+  padding: 1px 5px;
+}
+html[data-layout-mode="phone-portrait"] .life-heart-slot {
+  width: 15px;
+  height: 14px;
+}
+html[data-layout-mode="phone-portrait"] .life-bar-btn {
+  min-height: 32px;
+  padding: 4px 7px;
+  gap: 4px;
+}
+html[data-layout-mode="phone-portrait"] .btn-save-pill {
+  min-height: 32px;
+  padding: 5px 9px;
+  font-size: 0.74rem;
+}
+/* P2-1: 소형 모바일 오디오 칩 여백 보정 (글자 경계 붙음 해소) */
+html[data-layout-mode="phone-portrait"] .audio-chip {
+  min-height: 32px;
+  padding: 5px 5px;
+  gap: 3px;
+  font-size: 0.68rem;
+  border-radius: 11px;
+}
+html[data-layout-mode="phone-portrait"] .game-tab {
+  min-height: 36px;
+  padding: 7px 8px;
+  font-size: 0.85rem;
+  border-radius: 14px;
+}
+html[data-layout-mode="phone-portrait"] .btn-reset-isolated {
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 0.74rem;
+}
+html[data-layout-mode="phone-portrait"] .stage-info-bar {
+  padding: 7px 10px;
+  gap: 5px;
+  border-radius: 18px;
+}
+html[data-layout-mode="phone-portrait"] .board-tray {
+  padding: 6px;
+  border-radius: 20px;
+}
+html[data-layout-mode="phone-portrait"] .controls-card {
+  padding: 9px 10px;
+  gap: 7px;
+  border-radius: 20px;
+}
+html[data-layout-mode="phone-portrait"] .tool-big-btn {
+  padding: 9px 8px;
+  font-size: 0.9rem;
+}
+html[data-layout-mode="phone-portrait"] .sudoku-key-btn {
+  padding: 8px 4px;
 }
 
-@media (max-width: 380px) {
-  .app-shell {
-    padding: 6px 7px 14px;
-    gap: 7px;
-  }
-  .app-header {
-    padding: 7px 8px;
-  }
-  .life-heart-slot {
-    width: 16px;
-    height: 15px;
-  }
-  .audio-chip {
-    font-size: 0.67rem;
-    padding: 6px 3px;
-  }
-  .diff-chip {
-    font-size: 0.7rem;
-  }
+/* ② 핸드폰 가로보기 (phone-landscape: 640×360 ~ 915×412): 초슬림 1줄 통합 상단바 + 좌우 2열 분할 */
+html[data-layout-mode="phone-landscape"] .app-shell {
+  max-width: var(--stage-max-w, 100%);
+  --bezel-x: 12px;
+  --bezel-bottom: 6px;
+  padding:
+    max(4px, var(--sai-top))
+    max(12px, var(--sai-right))
+    max(6px, var(--sai-bottom))
+    max(12px, var(--sai-left));
+  gap: 6px;
 }
 
-/* 세로 태블릿 (768px ~ 959px): Safe Grip Bezel(좌우 30px·하단 20px) + 1열 전체 폭 보드 */
-@media (min-width: 768px) {
-  :root {
-    --bezel-x: 30px;
-    --bezel-bottom: 20px;
-  }
+/* 폰 가로 통합 1줄 상단 바 (총 높이 <= 42px, 겹침 0건) */
+html[data-layout-mode="phone-landscape"] .top-chrome {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-height: 38px;
+  max-height: 42px;
+  padding: 3px 8px;
+  border-radius: 16px;
+  background: var(--clay-surface);
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 6px 14px rgba(102, 82, 148, 0.14), inset 0 2px 4px rgba(255, 255, 255, 0.92);
+  overflow: hidden;
+}
+html[data-layout-mode="phone-landscape"] .app-header,
+html[data-layout-mode="phone-landscape"] .header-top-row,
+html[data-layout-mode="phone-landscape"] .game-nav-bar {
+  display: contents;
+}
+html[data-layout-mode="phone-landscape"] .brand-text {
+  display: none;
+}
+html[data-layout-mode="phone-landscape"] .brand-group {
+  order: 1;
+  flex-shrink: 0;
+}
+html[data-layout-mode="phone-landscape"] .brand-mascot-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  box-shadow: 0 2px 0 #CFC1ED;
+}
+html[data-layout-mode="phone-landscape"] .pet-header-svg svg {
+  width: 28px;
+  height: 28px;
+}
+html[data-layout-mode="phone-landscape"] .header-star-pill {
+  bottom: -4px;
+  font-size: 0.56rem;
+  padding: 0 4px;
+}
+html[data-layout-mode="phone-landscape"] .game-tabs {
+  order: 2;
+  flex: 0 1 auto;
+  gap: 4px;
+}
+html[data-layout-mode="phone-landscape"] .game-tab {
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  border-radius: 11px;
+  white-space: nowrap;
+}
+html[data-layout-mode="phone-landscape"] .btn-reset-isolated {
+  order: 3;
+  min-height: 30px;
+  padding: 4px 7px;
+  font-size: 0.72rem;
+  border-radius: 11px;
+  white-space: nowrap;
+}
+html[data-layout-mode="phone-landscape"] .header-life-save {
+  order: 4;
+  margin-left: auto;
+  gap: 4px;
+}
+html[data-layout-mode="phone-landscape"] .life-bar-btn {
+  min-height: 30px;
+  padding: 3px 6px;
+  gap: 3px;
+}
+html[data-layout-mode="phone-landscape"] .life-heart-slot {
+  width: 13px;
+  height: 12px;
+}
+html[data-layout-mode="phone-landscape"] .life-count-pill {
+  font-size: 0.65rem;
+  padding: 1px 4px;
+}
+html[data-layout-mode="phone-landscape"] .btn-save-pill {
+  min-height: 30px;
+  padding: 4px 7px;
+  font-size: 0.72rem;
+}
+html[data-layout-mode="phone-landscape"] .btn-save-pill span:last-child {
+  display: none;
+}
+html[data-layout-mode="phone-landscape"] .header-audio-bar {
+  order: 5;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+html[data-layout-mode="phone-landscape"] .audio-chip {
+  min-height: 30px;
+  min-width: 30px;
+  padding: 3px 5px;
+  border-radius: 10px;
+  font-size: 0.76rem;
+}
+html[data-layout-mode="phone-landscape"] .audio-chip .ctrl-txt {
+  display: none;
+}
 
-  .app-shell {
-    max-width: 1040px;
-    padding: 14px var(--bezel-x) var(--bezel-bottom);
-    gap: 14px;
-  }
+/* 폰 가로 2열 워크스페이스 (stageW 비례 % 기반 · 좌측 보드 양축 0px 클리핑) */
+html[data-layout-mode="phone-landscape"] .game-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(200px, 37%, 290px);
+  align-items: start;
+  gap: 8px;
+}
+html[data-layout-mode="phone-landscape"] .board-column {
+  gap: 5px;
+}
+html[data-layout-mode="phone-landscape"] .controls-column {
+  max-height: calc(var(--app-vh, 100dvh) - 52px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  gap: 6px;
+}
+html[data-layout-mode="phone-landscape"] .stage-info-bar {
+  padding: 4px 8px;
+  gap: 4px;
+  border-radius: 14px;
+}
+html[data-layout-mode="phone-landscape"] .stage-title {
+  font-size: 0.84rem;
+}
+html[data-layout-mode="phone-landscape"] .stage-pill,
+html[data-layout-mode="phone-landscape"] .timer-pill {
+  font-size: 0.7rem;
+  padding: 2px 7px;
+}
+html[data-layout-mode="phone-landscape"] .btn-mini {
+  min-height: 28px;
+  padding: 3px 8px;
+  font-size: 0.74rem;
+}
+html[data-layout-mode="phone-landscape"] .progress-track-row {
+  display: none;
+}
+html[data-layout-mode="phone-landscape"] .sudoku-diff-ladder {
+  gap: 4px;
+}
+html[data-layout-mode="phone-landscape"] .diff-chip {
+  padding: 4px 3px;
+  font-size: 0.72rem;
+  border-radius: 10px;
+}
+html[data-layout-mode="phone-landscape"] .diff-age {
+  display: none;
+}
+html[data-layout-mode="phone-landscape"] .sudoku-meta-strip {
+  display: none;
+}
+html[data-layout-mode="phone-landscape"] .board-tray {
+  padding: 5px;
+  border-radius: 18px;
+}
+html[data-layout-mode="phone-landscape"] .controls-card {
+  padding: 8px;
+  gap: 6px;
+  border-radius: 18px;
+}
+html[data-layout-mode="phone-landscape"] .tool-group-label {
+  display: none;
+}
+html[data-layout-mode="phone-landscape"] .tool-big-btn {
+  padding: 7px 6px;
+  font-size: 0.85rem;
+  border-radius: 13px;
+}
+html[data-layout-mode="phone-landscape"] .action-pill {
+  min-height: 36px;
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  border-radius: 13px;
+}
+html[data-layout-mode="phone-landscape"] .toggle-pill {
+  padding: 6px 8px;
+  font-size: 0.74rem;
+  border-radius: 12px;
+}
+html[data-layout-mode="phone-landscape"] .toggle-title small {
+  display: none;
+}
+html[data-layout-mode="phone-landscape"] .sudoku-keypad.keys-4 { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+html[data-layout-mode="phone-landscape"] .sudoku-keypad.keys-6 { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+html[data-layout-mode="phone-landscape"] .sudoku-keypad.keys-9 { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+html[data-layout-mode="phone-landscape"] .sudoku-key-btn {
+  padding: 6px 4px;
+  border-radius: 12px;
+}
+html[data-layout-mode="phone-landscape"] .key-digit {
+  font-size: 1.15rem;
+}
 
-  .app-header {
-    padding: 12px 18px;
-  }
+/* 폰 가로모드 모달 전용 컴팩트화 (360px 높이 + safe-area 4방향 준수) */
+html[data-layout-mode="phone-landscape"] .modal-overlay {
+  padding:
+    max(8px, var(--sai-top))
+    max(12px, var(--sai-right))
+    max(8px, var(--sai-bottom))
+    max(12px, var(--sai-left));
+}
+html[data-layout-mode="phone-landscape"] .modal-box {
+  max-height: calc(var(--app-vh, 100dvh) - 16px);
+  padding: 12px 14px;
+  border-radius: 20px;
+}
+html[data-layout-mode="phone-landscape"] .quiz-mascot-wrap {
+  display: none;
+}
+html[data-layout-mode="phone-landscape"] .quiz-equation-card {
+  padding: 8px 10px;
+  font-size: 1.55rem;
+  margin-bottom: 7px;
+}
+html[data-layout-mode="phone-landscape"] .quiz-choice-btn {
+  padding: 10px 8px;
+  font-size: 1.25rem;
+}
+html[data-layout-mode="phone-landscape"] .reveal-canvas-wrap canvas {
+  width: 140px;
+  height: 140px;
+}
+html[data-layout-mode="phone-landscape"] .pet-avatar-stage {
+  width: 82px;
+  height: 82px;
+}
+html[data-layout-mode="phone-landscape"] .pet-avatar-stage svg {
+  width: 72px;
+  height: 72px;
+}
 
-  .header-audio-bar {
-    grid-template-columns: repeat(5, auto);
+/* ③ 태블릿 세로보기 (tablet-portrait: 740×820 폴드 펼침 · 768×1024 · 800×1150) */
+html[data-layout-mode="tablet-portrait"] {
+  --bezel-x: 28px;
+  --bezel-bottom: 18px;
+}
+html[data-layout-mode="tablet-portrait"] .app-shell {
+  max-width: var(--stage-max-w, 680px);
+  gap: 10px;
+}
+html[data-layout-mode="tablet-portrait"] .app-header {
+  padding: 10px 16px;
+}
+html[data-layout-mode="tablet-portrait"] .header-audio-bar {
+  grid-template-columns: repeat(5, auto);
+  justify-content: flex-end;
+}
+html[data-layout-mode="tablet-portrait"] .audio-chip {
+  padding: 7px 12px;
+  font-size: 0.8rem;
+}
+html[data-layout-mode="tablet-portrait"] .board-tray {
+  padding: 14px;
+}
+
+/* ④ 태블릿 가로보기 & 데스크톱 (tablet-landscape: 840×740 폴드 펼침 · 1024×600 · 1024×768 · 1280×700) */
+html[data-layout-mode="tablet-landscape"] {
+  --bezel-x: 30px;
+  --bezel-bottom: 16px;
+}
+html[data-layout-mode="tablet-landscape"] .app-shell {
+  max-width: var(--stage-max-w, 1160px);
+  gap: 8px;
+}
+html[data-layout-mode="tablet-landscape"] .top-chrome {
+  gap: 6px;
+}
+html[data-layout-mode="tablet-landscape"] .app-header {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 14px;
+  gap: 10px;
+}
+html[data-layout-mode="tablet-landscape"] .header-top-row {
+  flex: 1;
+  flex-wrap: nowrap;
+}
+html[data-layout-mode="tablet-landscape"] .header-audio-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+html[data-layout-mode="tablet-landscape"] .audio-chip {
+  padding: 5px 10px;
+  font-size: 0.78rem;
+}
+html[data-layout-mode="tablet-landscape"] .game-tab {
+  padding: 7px 10px;
+}
+html[data-layout-mode="tablet-landscape"] .btn-reset-isolated {
+  padding: 7px 11px;
+}
+html[data-layout-mode="tablet-landscape"] .stage-info-bar {
+  padding: 7px 12px;
+  gap: 5px;
+}
+html[data-layout-mode="tablet-landscape"] .board-column {
+  gap: 8px;
+}
+html[data-layout-mode="tablet-landscape"] .game-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(248px, 30%, 330px);
+  align-items: start;
+  gap: 14px;
+}
+html[data-layout-mode="tablet-landscape"] .board-tray {
+  padding: 10px;
+}
+html[data-layout-mode="tablet-landscape"] .controls-column {
+  max-height: calc(var(--app-vh, 100dvh) - 108px);
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-4 { grid-template-columns: repeat(2, 1fr); }
+html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-6 { grid-template-columns: repeat(3, 1fr); }
+html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-columns: repeat(3, 1fr); }
+
+/* P2-1: 폴드 펼침 가로(840×740 등 <=980px tablet-landscape)에서 헤더 2줄 정갈 배치로 타이틀/저장 꺾임 해소 */
+@media (max-width: 980px) {
+  html[data-layout-mode="tablet-landscape"] .app-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 8px 12px;
+  }
+  html[data-layout-mode="tablet-landscape"] .header-top-row {
+    width: 100%;
+    justify-content: space-between;
+  }
+  html[data-layout-mode="tablet-landscape"] .header-audio-bar {
     justify-content: flex-end;
   }
-
-  .audio-chip {
-    padding: 7px 13px;
-    font-size: 0.8rem;
-  }
-
-  .board-tray {
-    padding: 16px;
-  }
-
-  /* 768~959px 1열 스택: 전체 폭(~672px)을 활용해 15×15·10×10·9×9 보드가 잘림 없이 큼직하게 표시 */
-  .nono-board-wrap {
-    --nono-cell: 62px;
-    --nono-clue-w: 76px;
-    --nono-clue-h: auto;
-  }
-  .nono-board-wrap.size-10 {
-    --nono-cell: clamp(44px, 6vw, 50px);
-    --nono-clue-w: 84px;
-    --nono-clue-h: auto;
-  }
-  .nono-board-wrap.size-15 {
-    --nono-cell: clamp(32px, 4.4vw, 36px);
-    --nono-clue-w: clamp(78px, 10.8vw, 96px);
-    --nono-clue-h: auto;
-  }
-  .nono-board-wrap.size-15 .nono-col-clue {
-    min-height: 76px;
-  }
-
-  .sudoku-board {
-    width: min(100%, 440px);
-  }
-  .sudoku-board.size-4 {
-    width: min(100%, 340px);
-  }
-  .sudoku-board.size-6 {
-    width: min(100%, 390px);
-  }
 }
 
-/* 가로 태블릿(1024×768) 및 데스크톱 (>= 960px): 2열 워크스페이스 + 보드 컬럼 내부 0px 클리핑 */
-@media (min-width: 960px) {
-  .game-workspace {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 310px;
-    align-items: start;
-    gap: 16px;
+@media (max-height: 720px) {
+  html[data-layout-mode="tablet-landscape"] .diff-age {
+    display: none;
   }
-
-  .board-tray {
-    padding: 14px;
+  html[data-layout-mode="tablet-landscape"] .diff-chip {
+    padding: 5px 4px;
   }
-
-  .nono-board-wrap {
-    --nono-cell: 56px;
-    --nono-clue-w: 74px;
-    --nono-clue-h: auto;
-  }
-  .nono-board-wrap.size-10 {
-    --nono-cell: clamp(34px, 3.8vw, 42px);
-    --nono-clue-w: clamp(72px, 8vw, 84px);
-    --nono-clue-h: auto;
-  }
-  .nono-board-wrap.size-15 {
-    --nono-cell: clamp(24px, 2.8vw, 31px);
-    --nono-clue-w: clamp(68px, 7.5vw, 84px);
-    --nono-clue-h: auto;
-  }
-  .nono-board-wrap.size-15 .nono-col-clue {
-    min-height: 70px;
-  }
-
-  /* 2열 우측 패널에서 스도쿠 키패드는 3×3 계산기형 대형 버튼으로 배치 */
-  .sudoku-keypad.keys-4 { grid-template-columns: repeat(2, 1fr); }
-  .sudoku-keypad.keys-6 { grid-template-columns: repeat(3, 1fr); }
-  .sudoku-keypad.keys-9 { grid-template-columns: repeat(3, 1fr); }
 }
 
 /* =========================================================================
@@ -2326,8 +2674,11 @@ button:focus-visible {
   gap: 6px;
 }
 
+/* P2-3: 펫 모달 XP 바 0% 상태에서도 트랙 경계 대비가 선명하도록 보강 */
 .pet-xp-track {
   height: 13px;
+  background: #E8E0F7;
+  border: 1px solid #D7CBEE;
 }
 
 .clay-progress-fill.is-amber {
@@ -2541,8 +2892,10 @@ button:focus-visible {
 
   <!-- Safe Grip Bezel 핸드헬드 안전 여백 루트 컨테이너 -->
   <div class="app-shell">
-    <!-- ==================== 상단 헤더 (마스코트 · 하트 바 · 저장 · BGM/SFX/진동) ==================== -->
-    <header class="clay-card app-header">
+    <!-- 통합 상단 크롬 (폰 가로모드에서는 초슬림 1줄 통합 바로 자동 전환) -->
+    <div class="top-chrome">
+      <!-- ==================== 상단 헤더 (단짝 펫 · 하트 바 · 저장 · BGM/SFX/진동/❓) ==================== -->
+      <header class="clay-card app-header">
       <div class="header-top-row">
         <div class="brand-group">
           <!-- v1.1 클릭 가능한 단짝 펫 마스코트 버튼 + 별사탕 카운터 -->
@@ -2611,6 +2964,7 @@ button:focus-visible {
         🔄 처음부터
       </button>
     </nav>
+    </div>
 
     <!-- ==================== 1. 네모네모로직 워크스페이스 ==================== -->
     <main id="panel-nonogram" class="game-workspace" aria-label="네모네모로직 퍼즐">
@@ -3000,7 +3354,7 @@ button:focus-visible {
   var AppConfig = Object.freeze({
     /** 앱 버전 및 localStorage 네임스페이스 키 */
     APP_NAME: '클레이 퍼즐 스튜디오',
-    APP_VERSION: '1.1.0',
+    APP_VERSION: '1.1.2',
     SCHEMA_VERSION: 2,
     STORAGE_KEY: 'clay_puzzle_studio_v1',
 
@@ -7689,10 +8043,10 @@ button:focus-visible {
     var vw = global.innerWidth || 360;
     var vh = global.innerHeight || 640;
 
-    var hx = Math.max(4, rect.left - pad);
-    var hy = Math.max(4, rect.top - pad);
-    var hw = Math.min(vw - hx - 4, rect.width + pad * 2);
-    var hh = Math.min(vh - hy - 4, rect.height + pad * 2);
+    var hx = Math.max(4, Math.min(vw - 8, rect.left - pad));
+    var hy = Math.max(4, Math.min(vh - 8, rect.top - pad));
+    var hw = Math.max(0, Math.min(vw - hx - 4, rect.width + pad * 2));
+    var hh = Math.max(0, Math.min(vh - hy - 4, rect.height + pad * 2));
 
     var isSpotlight = step.mode !== 'inline_tip';
 
@@ -8265,6 +8619,7 @@ button:focus-visible {
     armGhostHand: armGhostHand,
     disarmGhostHand: disarmGhostHand,
     refreshLayout: refreshLayout,
+    reposition: refreshLayout,
     isSpotlightActive: function () {
       if (!activeScenarioId) {
         return false;
@@ -11922,6 +12277,17 @@ button:focus-visible {
     renderBoardDOM();
     updateUndoButton();
 
+    /* 도안 크기(5×5/10×10/15×15) 전환 직후 실측 단서 높이·트레이 좌표 기반 양축 스케일 재동기화 */
+    if (global.AppController && typeof global.AppController.syncResponsiveLayout === 'function') {
+      if (typeof global.requestAnimationFrame === 'function') {
+        global.requestAnimationFrame(function () {
+          global.AppController.syncResponsiveLayout();
+        });
+      } else {
+        global.AppController.syncResponsiveLayout();
+      }
+    }
+
     /* 첫판(n5_01) 또는 5×5 초급에서 6초 무입력 고스트 손가락 대기 */
     if (global.TutorialCoach && !isSolved && (artwork.id === 'n5_01' || artwork.size === 5)) {
       global.TutorialCoach.armGhostHand(getHintCellElement);
@@ -14126,6 +14492,17 @@ button:focus-visible {
     updateUndoButton();
     updateProgressUI();
 
+    /* 난이도 전환 직후 실측 .sudoku-tray 좌표 기반 정사각 보드 크기 재동기화 */
+    if (global.AppController && typeof global.AppController.syncResponsiveLayout === 'function') {
+      if (typeof global.requestAnimationFrame === 'function') {
+        global.requestAnimationFrame(function () {
+          global.AppController.syncResponsiveLayout();
+        });
+      } else {
+        global.AppController.syncResponsiveLayout();
+      }
+    }
+
     if (global.TutorialCoach) {
       global.TutorialCoach.syncProgressiveSudokuUI(difficulty);
       if (difficulty === 'mini4' && !isWon) {
@@ -14323,8 +14700,264 @@ button:focus-visible {
   /** @type {Event|null} PWA beforeinstallprompt 지연 설치 이벤트 */
   var deferredInstallPrompt = null;
 
+  /** @type {number|null} 반응형 리사이즈 디바운스 타이머 */
+  var resizeTimer = null;
+
+  /** @type {string} 현재 판정된 4대 레이아웃 모드 */
+  var currentLayoutMode = 'phone-portrait';
+
   /** @type {Object} DOM 요소 캐시 */
   var dom = {};
+
+  /* =========================================================================
+   * v1.1.1 실기기 세로·가로보기 & visualViewport 양축 동적 스케일러
+   * ========================================================================= */
+
+  /**
+   * 실제 가용 뷰포트(`visualViewport` 우선)를 측정하여 4대 레이아웃 모드
+   * (`phone-portrait` | `phone-landscape` | `tablet-portrait` | `tablet-landscape`)를 판정하고
+   * 루트 폰트 스케일, 네모네모 5/10/15 양축 셀 크기, 스도쿠 정사각 보드 크기를 수학적으로 주입합니다.
+   */
+  function syncResponsiveLayout() {
+    var doc = global.document;
+    if (!doc || !doc.documentElement) {
+      return;
+    }
+
+    var vv = global.visualViewport;
+    var vw = Math.round((vv && vv.width) || global.innerWidth || 360);
+    var vh = Math.round((vv && vv.height) || global.innerHeight || 640);
+
+    var mode;
+    if (vw > vh && vh <= 540) {
+      mode = 'phone-landscape';
+    } else if (vw <= 600 && vh >= vw) {
+      mode = 'phone-portrait';
+    } else if (vw > vh && vh > 540) {
+      mode = 'tablet-landscape';
+    } else {
+      mode = 'tablet-portrait';
+    }
+
+    currentLayoutMode = mode;
+    var rootEl = doc.documentElement;
+    rootEl.dataset.layoutMode = mode;
+
+    /* 0. env(safe-area-inset-*) 4방향 실측 px 읽기 (노치·펀치홀·내비게이션 바 회피) */
+    var saiTop = 0;
+    var saiRight = 0;
+    var saiBottom = 0;
+    var saiLeft = 0;
+    if (typeof global.getComputedStyle === 'function') {
+      try {
+        var cs = global.getComputedStyle(rootEl);
+        saiTop = Math.max(0, parseFloat(cs.getPropertyValue('--sai-top')) || 0);
+        saiRight = Math.max(0, parseFloat(cs.getPropertyValue('--sai-right')) || 0);
+        saiBottom = Math.max(0, parseFloat(cs.getPropertyValue('--sai-bottom')) || 0);
+        saiLeft = Math.max(0, parseFloat(cs.getPropertyValue('--sai-left')) || 0);
+      } catch (e) {
+        /* 환경 미지원 시 0 폴백 */
+      }
+    }
+    var saiX = saiLeft + saiRight;
+    var effVh = Math.max(240, vh - saiBottom);
+
+    /* 0b. v1.1.2 황금 비율 안전 무대 폭(stageW) 계산
+     * - 세로보기: min(vw - saiX, round(vh * 0.72), 680)
+     * - 폰 가로 와이드(vw >= 740, S25+/폴드커버 등): 좌우 최소 44px(합 88px) 펀치홀 안전 여백 무조건 확보
+     * - 소형 폰 가로(640×360) 및 태블릿 가로: min(vw - saiX, round(vh * 1.90), 1160)
+     */
+    var stageW;
+    if (vh >= vw) {
+      stageW = Math.max(280, Math.min(vw - saiX, Math.round(vh * 0.72), 680));
+    } else if (mode === 'phone-landscape' && vw >= 740) {
+      stageW = Math.max(320, Math.min(vw - Math.max(88, saiX), Math.round(vh * 1.90), 1160));
+    } else {
+      stageW = Math.max(320, Math.min(vw - saiX, Math.round(vh * 1.90), 1160));
+    }
+
+    /* 1. 루트 폰트 배율 및 UI 스케일 (stageW & vh 기준) */
+    var rootFontPx = 15;
+    if (mode === 'phone-landscape') {
+      rootFontPx = Math.max(11, Math.min(13, 11 + (vh - 340) * 0.014));
+    } else if (mode === 'phone-portrait') {
+      if (vh <= 670 || stageW <= 365) {
+        rootFontPx = 13.2;
+      } else if (vh <= 760) {
+        rootFontPx = 14;
+      } else {
+        rootFontPx = 14.8;
+      }
+    } else if (mode === 'tablet-landscape') {
+      rootFontPx = (vh <= 640 || stageW <= 860) ? 14 : 15.2;
+    } else {
+      rootFontPx = (stageW >= 640 && vh >= 960) ? 15.8 : 14.8;
+    }
+    var uiScale = (rootFontPx / 16).toFixed(3);
+
+    /* 2. 실측 DOM 좌표(getBoundingClientRect), safe-area-inset 및 stageW 기반 양축 가용폭/높이 정밀 계산 */
+    var availNonoW;
+    var availNonoH;
+    var availSudokuW;
+    var availSudokuH;
+    var clueW;
+    var clueH;
+    var cellGap15 = 2;
+    var sudokuSize;
+
+    var nonoTrayEl = doc.querySelector('#panel-nonogram .nono-tray');
+    var sudokuTrayEl = doc.querySelector('#panel-sudoku .sudoku-tray');
+    var nonoRect = (nonoTrayEl && nonoTrayEl.getBoundingClientRect) ? nonoTrayEl.getBoundingClientRect() : null;
+    var sudokuRect = (sudokuTrayEl && sudokuTrayEl.getBoundingClientRect) ? sudokuTrayEl.getBoundingClientRect() : null;
+    var hasNonoRect = !!(nonoRect && nonoRect.width > 120 && nonoRect.top > 0);
+    var hasSudokuRect = !!(sudokuRect && sudokuRect.width > 120 && sudokuRect.top > 0);
+
+    /* 현재 열 단서 실측 높이(15×15 다단 힌트가 clueH보다 클 때 보정) */
+    var activeColCluesEl = doc.querySelector('#nono-board-wrap .nono-col-clues');
+    var activeColCluesH = (activeColCluesEl && activeColCluesEl.getBoundingClientRect)
+      ? Math.ceil(activeColCluesEl.getBoundingClientRect().height)
+      : 0;
+    var activeNonoSize = (global.NonogramEngine && global.NonogramEngine.getState)
+      ? global.NonogramEngine.getState().size
+      : 0;
+
+    if (mode === 'phone-landscape') {
+      var padXPL = Math.max(12, saiLeft) + Math.max(12, saiRight);
+      var innerPL = Math.max(300, stageW - padXPL);
+      var rightColPL = Math.min(290, Math.max(200, Math.round(innerPL * 0.37)));
+      var fallbackWPL = Math.max(190, innerPL - rightColPL - 22);
+      var nonoTopPL = hasNonoRect ? nonoRect.top : (86 + saiTop);
+      var sudokuTopPL = hasSudokuRect ? sudokuRect.top : (86 + saiTop);
+      availNonoW = Math.max(190, (hasNonoRect ? Math.min(nonoRect.width - 14, fallbackWPL) : fallbackWPL));
+      availNonoH = Math.max(176, effVh - nonoTopPL - 28);
+      availSudokuW = Math.max(190, (hasSudokuRect ? Math.min(sudokuRect.width - 14, fallbackWPL) : fallbackWPL));
+      availSudokuH = Math.max(176, effVh - sudokuTopPL - 28);
+      clueW = { 5: 38, 10: 44, 15: 46 };
+      clueH = { 5: 32, 10: 38, 15: 40 };
+      cellGap15 = 1;
+      sudokuSize = Math.floor(Math.max(176, Math.min(availSudokuW, availSudokuH, 360)));
+    } else if (mode === 'tablet-landscape') {
+      var padXTL = Math.max(30, saiLeft) + Math.max(30, saiRight);
+      var shellInnerTL = Math.max(520, stageW - padXTL);
+      var rightColTL = Math.min(330, Math.max(248, Math.round(shellInnerTL * 0.30)));
+      var fallbackWTL = Math.max(280, shellInnerTL - rightColTL - 38);
+      var nonoTopTL = hasNonoRect ? nonoRect.top : (225 + saiTop);
+      var sudokuTopTL = hasSudokuRect ? sudokuRect.top : (265 + saiTop);
+      availNonoW = Math.max(260, (hasNonoRect ? Math.min(nonoRect.width - 24, fallbackWTL) : fallbackWTL));
+      availNonoH = Math.max(230, effVh - nonoTopTL - 42);
+      availSudokuW = Math.max(260, (hasSudokuRect ? Math.min(sudokuRect.width - 24, fallbackWTL) : fallbackWTL));
+      availSudokuH = Math.max(230, effVh - sudokuTopTL - 34);
+      clueW = { 5: 60, 10: 70, 15: 72 };
+      clueH = { 5: 46, 10: 54, 15: 56 };
+      if (effVh <= 640 || stageW <= 860) {
+        cellGap15 = 1;
+      }
+      sudokuSize = Math.floor(Math.max(230, Math.min(availSudokuW, availSudokuH, 520)));
+    } else if (mode === 'phone-portrait') {
+      var padXPP = Math.max(10, saiLeft) + Math.max(10, saiRight);
+      var shellInnerPP = Math.max(260, stageW - padXPP);
+      var fallbackWPP = Math.max(250, shellInnerPP - 18);
+      var nonoTopPP = hasNonoRect ? nonoRect.top : (196 + saiTop);
+      var sudokuTopPP = hasSudokuRect ? sudokuRect.top : (210 + saiTop);
+      availNonoW = Math.max(246, (hasNonoRect ? Math.min(nonoRect.width - 16, fallbackWPP) : fallbackWPP));
+      availNonoH = Math.max(220, Math.min(effVh - 330, effVh - nonoTopPP - 30));
+      availSudokuW = Math.max(246, (hasSudokuRect ? Math.min(sudokuRect.width - 16, fallbackWPP) : fallbackWPP));
+      availSudokuH = Math.max(216, Math.min(effVh - 330, effVh - sudokuTopPP - 30));
+      clueW = { 5: 42, 10: 46, 15: 44 };
+      clueH = { 5: 38, 10: 42, 15: 44 };
+      if (stageW <= 370) {
+        cellGap15 = 1;
+      }
+      sudokuSize = Math.floor(Math.max(216, Math.min(availSudokuW, availSudokuH, 376)));
+    } else {
+      /* tablet-portrait (폴드 펼침 세로 740×820 포함, stageW <= 680) */
+      var padXTP = Math.max(28, saiLeft) + Math.max(28, saiRight);
+      var shellInnerTP = Math.max(360, stageW - padXTP);
+      var fallbackWTP = Math.max(320, shellInnerTP - 32);
+      var nonoTopTP = hasNonoRect ? nonoRect.top : (245 + saiTop);
+      var sudokuTopTP = hasSudokuRect ? sudokuRect.top : (285 + saiTop);
+      availNonoW = Math.max(320, (hasNonoRect ? Math.min(nonoRect.width - 32, fallbackWTP) : fallbackWTP));
+      availNonoH = Math.max(300, effVh - nonoTopTP - 54);
+      availSudokuW = Math.max(320, (hasSudokuRect ? Math.min(sudokuRect.width - 32, fallbackWTP) : fallbackWTP));
+      availSudokuH = Math.max(280, effVh - sudokuTopTP - 54);
+      clueW = { 5: 68, 10: 78, 15: 76 };
+      clueH = { 5: 54, 10: 62, 15: 64 };
+      if (stageW <= 610) {
+        cellGap15 = 1;
+      }
+      sudokuSize = Math.floor(Math.max(280, Math.min(availSudokuW, availSudokuH, 500)));
+    }
+
+    function calcNonoCell(n, gapPx, minPx, maxPx) {
+      var overhead = 14 + (n - 1) * gapPx;
+      var effClueH = clueH[n];
+      if (activeNonoSize === n && activeColCluesH > effClueH && activeColCluesH < availNonoH * 0.45) {
+        effClueH = activeColCluesH;
+      }
+      var byW = (availNonoW - clueW[n] - overhead) / n;
+      var byH = (availNonoH - effClueH - overhead) / n;
+      var raw = Math.min(byW, byH);
+      return Math.floor(Math.max(minPx, Math.min(maxPx, raw)));
+    }
+
+    var cell5 = calcNonoCell(5, 2, 24, 66);
+    var cell10 = calcNonoCell(10, 2, 16, 50);
+    var cell15 = calcNonoCell(15, cellGap15, 11, 36);
+
+    var st = rootEl.style;
+    st.setProperty('--app-vw', vw + 'px');
+    st.setProperty('--app-vh', vh + 'px');
+    st.setProperty('--stage-max-w', stageW + 'px');
+    st.setProperty('--root-font-size', rootFontPx.toFixed(2) + 'px');
+    st.setProperty('--ui-scale', uiScale);
+    st.setProperty('--nono-gap-15', cellGap15 + 'px');
+
+    st.setProperty('--nono-cell-5', cell5 + 'px');
+    st.setProperty('--nono-clue-w-5', clueW[5] + 'px');
+    st.setProperty('--nono-clue-h-5', clueH[5] + 'px');
+
+    st.setProperty('--nono-cell-10', cell10 + 'px');
+    st.setProperty('--nono-clue-w-10', clueW[10] + 'px');
+    st.setProperty('--nono-clue-h-10', clueH[10] + 'px');
+
+    st.setProperty('--nono-cell-15', cell15 + 'px');
+    st.setProperty('--nono-clue-w-15', clueW[15] + 'px');
+    st.setProperty('--nono-clue-h-15', clueH[15] + 'px');
+
+    st.setProperty('--sudoku-board-size', sudokuSize + 'px');
+
+    if (global.TutorialCoach && typeof global.TutorialCoach.reposition === 'function') {
+      global.TutorialCoach.reposition();
+    }
+  }
+
+  /**
+   * 화면 리사이즈·회전·주소창 변화를 디바운스하여 레이아웃을 재동기화합니다.
+   */
+  function scheduleResponsiveSync() {
+    if (resizeTimer !== null) {
+      global.clearTimeout(resizeTimer);
+    }
+    resizeTimer = global.setTimeout(function () {
+      resizeTimer = null;
+      syncResponsiveLayout();
+    }, 60);
+  }
+
+  /**
+   * 반응형 뷰포트 감지 리스너를 등록합니다.
+   */
+  function bindResponsiveListeners() {
+    syncResponsiveLayout();
+    global.addEventListener('resize', scheduleResponsiveSync);
+    global.addEventListener('orientationchange', function () {
+      global.setTimeout(syncResponsiveLayout, 80);
+      global.setTimeout(syncResponsiveLayout, 280);
+    });
+    if (global.visualViewport && typeof global.visualViewport.addEventListener === 'function') {
+      global.visualViewport.addEventListener('resize', scheduleResponsiveSync);
+    }
+  }
 
   /* =========================================================================
    * 토스트 & 2단계 확인 모달
@@ -14507,6 +15140,15 @@ button:focus-visible {
     }
     if (!silent && global.FeedbackAudio) {
       global.FeedbackAudio.playUiClick();
+    }
+
+    /* 탭 전환 직후 새로 노출된 보드 트레이의 실측 top 좌표 반영 */
+    if (typeof global.requestAnimationFrame === 'function') {
+      global.requestAnimationFrame(function () {
+        syncResponsiveLayout();
+      });
+    } else {
+      syncResponsiveLayout();
     }
 
     /* 스도쿠 탭 최초 전환 시 입문 4×4 시각 손가락 튜토리얼 및 점진적 공개 연동 */
@@ -14936,7 +15578,13 @@ button:focus-visible {
     });
 
     syncAudioControlsUI();
+    bindResponsiveListeners();
     resumeLastSession();
+    if (typeof global.requestAnimationFrame === 'function') {
+      global.requestAnimationFrame(function () {
+        syncResponsiveLayout();
+      });
+    }
     startClock();
     bindKeyboardShortcuts();
     setupPwaInstallPrompt();
@@ -14961,6 +15609,10 @@ button:focus-visible {
     showToast: showToast,
     registerServiceWorker: registerServiceWorker,
     registerPwaIfEnabled: registerServiceWorker,
+    syncResponsiveLayout: syncResponsiveLayout,
+    getLayoutMode: function () {
+      return currentLayoutMode;
+    },
     getActiveGame: function () {
       return activeGame;
     }

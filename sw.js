@@ -6,7 +6,7 @@
  * 동일 오리진 GET 요청에 Cache-First 전략을 적용하고, 오프라인 폴백으로 `./index.html`을 제공합니다.
  */
 
-var CACHE_NAME = 'clay-puzzle-studio-v3';
+var CACHE_NAME = 'clay-puzzle-studio-v4';
 var PRECACHE_URLS = [
   './',
   './index.html',
