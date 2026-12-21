@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2218%22%20fill%3D%22%237C6CF6%22%2F%3E%3Cpolygon%20points%3D%2232%2C10%2038%2C25%2054%2C26%2041%2C37%2045%2C53%2032%2C44%2019%2C53%2023%2C37%2010%2C26%2026%2C25%22%20fill%3D%22%23FFD166%22%2F%3E%3C%2Fsvg%3E">
   <title>클레이 퍼즐 스튜디오 — 네모네모로직 &amp; 스도쿠</title>
-  <link rel="manifest" href="./manifest.json">
+  <link rel=manifest href=./manifest.json>
   <style>
 /**
  * @file styles.css
@@ -1185,6 +1185,14 @@ button:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
+}
+
+.sudoku-meta-strip .stage-pill {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sudoku-board {
@@ -2057,6 +2065,10 @@ button:focus-visible {
   font-weight: 700;
   color: var(--ink-sub);
   line-height: 1.45;
+}
+
+.confirm-alt-row {
+  margin-top: 8px;
 }
 
 /* 플로팅 클레이 토스트 */
@@ -3063,7 +3075,10 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
 
           <div class="sudoku-meta-strip">
             <span id="sudoku-age-badge" class="stage-pill">입문 4×4 · 6세 추천</span>
-            <span id="sudoku-timer" class="timer-pill">00:00</span>
+            <div class="stage-meta-right">
+              <span id="sudoku-timer" class="timer-pill">00:00</span>
+              <button type="button" id="btn-sudoku-tutorial-restart" class="clay-btn btn-mint btn-mini" title="입문 4×4 튜토리얼부터 새로 시작하기">🎓 튜토리얼</button>
+            </div>
           </div>
 
           <div class="progress-track-row">
@@ -3304,6 +3319,9 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
       <div class="modal-actions-row">
         <button type="button" id="btn-confirm-cancel" class="clay-btn btn-neutral">아니요, 계속 할래요</button>
         <button type="button" id="btn-confirm-ok" class="clay-btn btn-coral">네, 새로 시작해요!</button>
+      </div>
+      <div id="confirm-alt-row" class="modal-actions-row confirm-alt-row is-hidden">
+        <button type="button" id="btn-confirm-alt" class="clay-btn btn-mint">🎓 튜토리얼부터 새로하기</button>
       </div>
     </div>
   </div>
@@ -4242,6 +4260,18 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
   }
 
   /**
+   * 스도쿠 관련 튜토리얼 시청 완료 플래그(`sudokuMini4First`, `sudokuMemoUnlock`)를 초기화합니다.
+   */
+  function resetSudokuTutorials() {
+    var data = getData();
+    if (data.tutorialsSeen) {
+      data.tutorialsSeen.sudokuMini4First = false;
+      data.tutorialsSeen.sudokuMemoUnlock = false;
+      saveNow();
+    }
+  }
+
+  /**
    * 튜토리얼 시청 상태 맵을 반환합니다.
    * @returns {Object}
    */
@@ -4283,6 +4313,7 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
     updateLastSession: updateLastSession,
     saveEduLife: saveEduLife,
     markTutorialSeen: markTutorialSeen,
+    resetSudokuTutorials: resetSudokuTutorials,
     getTutorialsSeen: getTutorialsSeen,
     getPetCompanion: getPetCompanion,
     savePetCompanion: savePetCompanion,
@@ -8178,7 +8209,12 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
           }
           return global.document.querySelector('#sudoku-board .sudoku-cell[data-r="' + ctx.targetCell.r + '"][data-c="' + ctx.targetCell.c + '"]');
         },
-        bubbleText: '1~4 한 번씩! 빈 칸을 눌러요!',
+        bubbleText: function () {
+          var sz = (global.SudokuEngine && typeof global.SudokuEngine.getState === 'function')
+            ? global.SudokuEngine.getState().gridSize
+            : 4;
+          return '1~' + sz + ' 한 번씩! 빈 칸을 눌러요!';
+        },
         isCompleted: function (evtType, payload, ctx) {
           if (evtType !== 'sudoku:selectCell' || !ctx.targetCell) {
             return false;
@@ -14531,6 +14567,33 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
   }
 
   /**
+   * 스도쿠를 입문 4×4 새 퍼즐 + 손가락 가이드 튜토리얼부터 처음부터 다시 시작합니다.
+   * (다른 난이도 진행 슬롯·통계·네모네모로직 기록은 그대로 보존됩니다.)
+   */
+  function startFromTutorial() {
+    closeWinModal();
+    if (global.TutorialCoach) {
+      global.TutorialCoach.cancelIfRunning();
+    }
+    if (global.StorageService) {
+      global.StorageService.resetSudokuTutorials();
+      global.StorageService.clearSudokuSlot('mini4');
+    }
+    loadOrCreate('mini4', true);
+    if (typeof callbacks.onToast === 'function') {
+      callbacks.onToast('🎓 입문 4×4 튜토리얼부터 새로 시작해요!');
+    }
+    if (global.TutorialCoach) {
+      global.setTimeout(function () {
+        var panel = global.document ? global.document.getElementById('panel-sudoku') : null;
+        if (panel && !panel.classList.contains('is-hidden') && !isWon) {
+          global.TutorialCoach.startScenario('sudokuMini4First', { replay: true });
+        }
+      }, 240);
+    }
+  }
+
+  /**
    * 스도쿠 엔진을 초기화하고 컨트롤 이벤트를 바인딩합니다.
    * @param {Object} storedState
    * @param {Object} [cbs]
@@ -14556,6 +14619,7 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
     dom.btnErase = doc.getElementById('btn-sudoku-erase');
     dom.btnUndo = doc.getElementById('btn-sudoku-undo');
     dom.btnHint = doc.getElementById('btn-sudoku-hint');
+    dom.btnTutorialRestart = doc.getElementById('btn-sudoku-tutorial-restart');
 
     dom.winModal = doc.getElementById('sudoku-win-modal');
     dom.winTitle = doc.getElementById('sudoku-win-title');
@@ -14612,6 +14676,18 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
         applyHint();
       });
     }
+    if (dom.btnTutorialRestart) {
+      bindTap(dom.btnTutorialRestart, function () {
+        if (global.FeedbackAudio) {
+          global.FeedbackAudio.playUiClick();
+        }
+        if (typeof callbacks.onRequestTutorialRestart === 'function') {
+          callbacks.onRequestTutorialRestart();
+        } else {
+          startFromTutorial();
+        }
+      });
+    }
     if (dom.btnWinNew) {
       bindTap(dom.btnWinNew, function () {
         if (global.FeedbackAudio) {
@@ -14639,6 +14715,7 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
     init: init,
     loadOrCreate: loadOrCreate,
     startFreshGame: startFreshGame,
+    startFromTutorial: startFromTutorial,
     generateSudoku: generateSudoku,
     countSolutions: countSolutions,
     renderKeypad: renderKeypad,
@@ -14687,6 +14764,9 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
 
   /** @type {Function|null} 2단계 확인 모달 승인 대기 콜백 */
   var pendingConfirmAction = null;
+
+  /** @type {Function|null} 2단계 확인 모달 보조 액션(튜토리얼 새로하기 등) 대기 콜백 */
+  var pendingConfirmAltAction = null;
 
   /** @type {number} 현재 열린 모달 수 (0보다 크면 퍼즐 타이머 일시정지) */
   var openModalCount = 0;
@@ -14990,17 +15070,31 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
    * @param {string} title
    * @param {string} desc
    * @param {Function} onConfirm
+   * @param {Object} [options] - `{ okLabel?: string, altLabel?: string, onAltConfirm?: Function }`
    */
-  function openConfirmModal(title, desc, onConfirm) {
+  function openConfirmModal(title, desc, onConfirm, options) {
     if (!dom.confirmModal) {
       return;
     }
+    var opts = options || {};
     pendingConfirmAction = typeof onConfirm === 'function' ? onConfirm : null;
+    pendingConfirmAltAction = typeof opts.onAltConfirm === 'function' ? opts.onAltConfirm : null;
     if (dom.confirmTitle) {
       dom.confirmTitle.textContent = title;
     }
     if (dom.confirmDesc) {
       dom.confirmDesc.textContent = desc;
+    }
+    if (dom.btnConfirmOk) {
+      dom.btnConfirmOk.textContent = opts.okLabel || '네, 새로 시작해요!';
+    }
+    if (dom.confirmAltRow && dom.btnConfirmAlt) {
+      if (pendingConfirmAltAction && opts.altLabel) {
+        dom.btnConfirmAlt.textContent = opts.altLabel;
+        dom.confirmAltRow.classList.remove('is-hidden');
+      } else {
+        dom.confirmAltRow.classList.add('is-hidden');
+      }
     }
     dom.confirmModal.classList.add('is-open');
     dom.confirmModal.setAttribute('aria-hidden', 'false');
@@ -15015,6 +15109,10 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
       return;
     }
     pendingConfirmAction = null;
+    pendingConfirmAltAction = null;
+    if (dom.confirmAltRow) {
+      dom.confirmAltRow.classList.add('is-hidden');
+    }
     dom.confirmModal.classList.remove('is-open');
     dom.confirmModal.setAttribute('aria-hidden', 'true');
     onModalToggle(false);
@@ -15345,6 +15443,8 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
     dom.confirmDesc = doc.getElementById('confirm-desc');
     dom.btnConfirmOk = doc.getElementById('btn-confirm-ok');
     dom.btnConfirmCancel = doc.getElementById('btn-confirm-cancel');
+    dom.confirmAltRow = doc.getElementById('confirm-alt-row');
+    dom.btnConfirmAlt = doc.getElementById('btn-confirm-alt');
 
     dom.toast = doc.getElementById('app-toast');
 
@@ -15390,7 +15490,19 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
     if (global.SudokuEngine) {
       global.SudokuEngine.init(state, {
         onToast: showToast,
-        onModalToggle: onModalToggle
+        onModalToggle: onModalToggle,
+        onRequestTutorialRestart: function () {
+          openConfirmModal(
+            '튜토리얼부터 새로 시작할까요?',
+            '입문 4×4 새 스도쿠를 만들고 손가락 가이드로 처음부터 안내해 드려요! (다른 난이도 기록은 유지돼요)',
+            function () {
+              if (global.SudokuEngine) {
+                global.SudokuEngine.startFromTutorial();
+              }
+            },
+            { okLabel: '🎓 튜토리얼 시작!' }
+          );
+        }
       });
     }
 
@@ -15532,10 +15644,19 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
         } else {
           openConfirmModal(
             '새로운 스도쿠를 시작할까요?',
-            '지금 풀던 숫자 대신 완전히 새로운 퍼즐을 만들어 드려요!',
+            '지금 풀던 숫자 대신 새 퍼즐을 시작하거나, 입문 4×4 튜토리얼부터 다시 배울 수 있어요!',
             function () {
               if (global.SudokuEngine) {
                 global.SudokuEngine.startFreshGame();
+              }
+            },
+            {
+              okLabel: '🎲 현재 난이도 새 퍼즐',
+              altLabel: '🎓 튜토리얼부터 새로하기',
+              onAltConfirm: function () {
+                if (global.SudokuEngine) {
+                  global.SudokuEngine.startFromTutorial();
+                }
               }
             }
           );
@@ -15560,6 +15681,18 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
         closeConfirmModal();
         if (typeof fn === 'function') {
           fn();
+        }
+      });
+    }
+    if (dom.btnConfirmAlt) {
+      bindTap(dom.btnConfirmAlt, function () {
+        var altFn = pendingConfirmAltAction;
+        if (global.FeedbackAudio) {
+          global.FeedbackAudio.playUiClick();
+        }
+        closeConfirmModal();
+        if (typeof altFn === 'function') {
+          altFn();
         }
       });
     }
