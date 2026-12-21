@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2218%22%20fill%3D%22%237C6CF6%22%2F%3E%3Cpolygon%20points%3D%2232%2C10%2038%2C25%2054%2C26%2041%2C37%2045%2C53%2032%2C44%2019%2C53%2023%2C37%2010%2C26%2026%2C25%22%20fill%3D%22%23FFD166%22%2F%3E%3C%2Fsvg%3E">
   <title>클레이 퍼즐 스튜디오 — 네모네모로직 &amp; 스도쿠</title>
-  <link rel=manifest href=./manifest.json>
+  <link rel="manifest" href="./manifest.json">
   <style>
 /**
  * @file styles.css
@@ -75,6 +75,9 @@
 
 html {
   font-size: var(--root-font-size, 15px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 html, body {
@@ -88,8 +91,12 @@ html, body {
   user-select: none;
   -webkit-user-select: none;
   overscroll-behavior-y: contain;
-  overflow-x: hidden;
   touch-action: pan-y;
+}
+
+body {
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 button {
@@ -254,7 +261,7 @@ button:focus-visible {
   padding:
     max(6px, var(--sai-top))
     max(var(--bezel-x), var(--sai-right))
-    max(var(--bezel-bottom), var(--sai-bottom))
+    calc(var(--bezel-bottom) + var(--sai-bottom))
     max(var(--bezel-x), var(--sai-left));
   display: flex;
   flex-direction: column;
@@ -1211,7 +1218,7 @@ button:focus-visible {
   background: #CFC4E8;
   box-shadow: inset 0 3px 8px rgba(96, 76, 146, 0.26);
   perspective: 800px;
-  touch-action: none;
+  touch-action: pan-y;
 }
 
 .sudoku-board.size-4 {
@@ -1239,7 +1246,7 @@ button:focus-visible {
   align-items: center;
   justify-content: center;
   padding: 2px;
-  touch-action: none;
+  touch-action: pan-y;
   transition: transform 0.14s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -14885,12 +14892,13 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
     var cellGap15 = 2;
     var sudokuSize;
 
+    var scrollY = global.scrollY || (rootEl && rootEl.scrollTop) || 0;
     var nonoTrayEl = doc.querySelector('#panel-nonogram .nono-tray');
     var sudokuTrayEl = doc.querySelector('#panel-sudoku .sudoku-tray');
     var nonoRect = (nonoTrayEl && nonoTrayEl.getBoundingClientRect) ? nonoTrayEl.getBoundingClientRect() : null;
     var sudokuRect = (sudokuTrayEl && sudokuTrayEl.getBoundingClientRect) ? sudokuTrayEl.getBoundingClientRect() : null;
-    var hasNonoRect = !!(nonoRect && nonoRect.width > 120 && nonoRect.top > 0);
-    var hasSudokuRect = !!(sudokuRect && sudokuRect.width > 120 && sudokuRect.top > 0);
+    var hasNonoRect = !!(nonoRect && nonoRect.width > 120 && (nonoRect.top + scrollY) > 0);
+    var hasSudokuRect = !!(sudokuRect && sudokuRect.width > 120 && (sudokuRect.top + scrollY) > 0);
 
     /* 현재 열 단서 실측 높이(15×15 다단 힌트가 clueH보다 클 때 보정) */
     var activeColCluesEl = doc.querySelector('#nono-board-wrap .nono-col-clues');
@@ -14906,8 +14914,8 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
       var innerPL = Math.max(300, stageW - padXPL);
       var rightColPL = Math.min(290, Math.max(200, Math.round(innerPL * 0.37)));
       var fallbackWPL = Math.max(190, innerPL - rightColPL - 22);
-      var nonoTopPL = hasNonoRect ? nonoRect.top : (86 + saiTop);
-      var sudokuTopPL = hasSudokuRect ? sudokuRect.top : (86 + saiTop);
+      var nonoTopPL = hasNonoRect ? Math.round(nonoRect.top + scrollY) : (86 + saiTop);
+      var sudokuTopPL = hasSudokuRect ? Math.round(sudokuRect.top + scrollY) : (86 + saiTop);
       availNonoW = Math.max(190, (hasNonoRect ? Math.min(nonoRect.width - 14, fallbackWPL) : fallbackWPL));
       availNonoH = Math.max(176, effVh - nonoTopPL - 28);
       availSudokuW = Math.max(190, (hasSudokuRect ? Math.min(sudokuRect.width - 14, fallbackWPL) : fallbackWPL));
@@ -14921,8 +14929,8 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
       var shellInnerTL = Math.max(520, stageW - padXTL);
       var rightColTL = Math.min(330, Math.max(248, Math.round(shellInnerTL * 0.30)));
       var fallbackWTL = Math.max(280, shellInnerTL - rightColTL - 38);
-      var nonoTopTL = hasNonoRect ? nonoRect.top : (225 + saiTop);
-      var sudokuTopTL = hasSudokuRect ? sudokuRect.top : (265 + saiTop);
+      var nonoTopTL = hasNonoRect ? Math.round(nonoRect.top + scrollY) : (225 + saiTop);
+      var sudokuTopTL = hasSudokuRect ? Math.round(sudokuRect.top + scrollY) : (265 + saiTop);
       availNonoW = Math.max(260, (hasNonoRect ? Math.min(nonoRect.width - 24, fallbackWTL) : fallbackWTL));
       availNonoH = Math.max(230, effVh - nonoTopTL - 42);
       availSudokuW = Math.max(260, (hasSudokuRect ? Math.min(sudokuRect.width - 24, fallbackWTL) : fallbackWTL));
@@ -14937,25 +14945,35 @@ html[data-layout-mode="tablet-landscape"] .sudoku-keypad.keys-9 { grid-template-
       var padXPP = Math.max(10, saiLeft) + Math.max(10, saiRight);
       var shellInnerPP = Math.max(260, stageW - padXPP);
       var fallbackWPP = Math.max(250, shellInnerPP - 18);
-      var nonoTopPP = hasNonoRect ? nonoRect.top : (196 + saiTop);
-      var sudokuTopPP = hasSudokuRect ? sudokuRect.top : (210 + saiTop);
+      var sudokuCtrlEl = doc.querySelector('#panel-sudoku .controls-card');
+      var sudokuCtrlRect = (sudokuCtrlEl && sudokuCtrlEl.getBoundingClientRect) ? sudokuCtrlEl.getBoundingClientRect() : null;
+      var activeSudokuDiff = (global.SudokuEngine && global.SudokuEngine.getState)
+        ? global.SudokuEngine.getState().difficulty
+        : 'mini4';
+      var fallbackSudokuCtrlH = activeSudokuDiff === 'mini4' ? 208 : 250;
+      var sudokuCtrlH = (sudokuCtrlRect && sudokuCtrlRect.height > 100)
+        ? Math.ceil(sudokuCtrlRect.height)
+        : fallbackSudokuCtrlH;
+      var minSudokuPP = activeSudokuDiff === 'mini4' ? 208 : (activeSudokuDiff === 'easy6' ? 228 : 252);
+      var nonoTopPP = hasNonoRect ? Math.round(nonoRect.top + scrollY) : (276 + saiTop);
+      var sudokuTopPP = hasSudokuRect ? Math.round(sudokuRect.top + scrollY) : (320 + saiTop);
       availNonoW = Math.max(246, (hasNonoRect ? Math.min(nonoRect.width - 16, fallbackWPP) : fallbackWPP));
       availNonoH = Math.max(220, Math.min(effVh - 330, effVh - nonoTopPP - 30));
       availSudokuW = Math.max(246, (hasSudokuRect ? Math.min(sudokuRect.width - 16, fallbackWPP) : fallbackWPP));
-      availSudokuH = Math.max(216, Math.min(effVh - 330, effVh - sudokuTopPP - 30));
+      availSudokuH = Math.max(minSudokuPP, effVh - sudokuTopPP - sudokuCtrlH - 36);
       clueW = { 5: 42, 10: 46, 15: 44 };
       clueH = { 5: 38, 10: 42, 15: 44 };
       if (stageW <= 370) {
         cellGap15 = 1;
       }
-      sudokuSize = Math.floor(Math.max(216, Math.min(availSudokuW, availSudokuH, 376)));
+      sudokuSize = Math.floor(Math.max(minSudokuPP, Math.min(availSudokuW, availSudokuH, 376)));
     } else {
       /* tablet-portrait (폴드 펼침 세로 740×820 포함, stageW <= 680) */
       var padXTP = Math.max(28, saiLeft) + Math.max(28, saiRight);
       var shellInnerTP = Math.max(360, stageW - padXTP);
       var fallbackWTP = Math.max(320, shellInnerTP - 32);
-      var nonoTopTP = hasNonoRect ? nonoRect.top : (245 + saiTop);
-      var sudokuTopTP = hasSudokuRect ? sudokuRect.top : (285 + saiTop);
+      var nonoTopTP = hasNonoRect ? Math.round(nonoRect.top + scrollY) : (245 + saiTop);
+      var sudokuTopTP = hasSudokuRect ? Math.round(sudokuRect.top + scrollY) : (285 + saiTop);
       availNonoW = Math.max(320, (hasNonoRect ? Math.min(nonoRect.width - 32, fallbackWTP) : fallbackWTP));
       availNonoH = Math.max(300, effVh - nonoTopTP - 54);
       availSudokuW = Math.max(320, (hasSudokuRect ? Math.min(sudokuRect.width - 32, fallbackWTP) : fallbackWTP));
