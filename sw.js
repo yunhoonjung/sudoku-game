@@ -6,12 +6,15 @@
  * 동일 오리진 GET 요청에 Cache-First 전략을 적용하고, 오프라인 폴백으로 `./index.html`을 제공합니다.
  */
 
-var CACHE_NAME = 'clay-puzzle-studio-v6';
+var CACHE_NAME = 'clay-puzzle-studio-v7';
 var PRECACHE_URLS = [
   './',
   './index.html',
   './manifest.json',
-  './sw.js'
+  './sw.js',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png'
 ];
 
 self.addEventListener('install', function (event) {
